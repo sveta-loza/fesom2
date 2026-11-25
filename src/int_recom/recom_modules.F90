@@ -794,6 +794,8 @@ module recom_config
 !sl cell+PIC ratio. To avoid counting attached coccoliths twice, cocco_bb_to_b_cell > 0 replaces the coccolithophore
 !sl backscatter of the optics file by cocco_bb_to_b_cell * its scattering (0.002 ~ the "Others" block of REFINED v5);
 !sl <= 0 keeps the file value. Default .false.: bit-identical.
+!sl With a cell-only coccolithophore block in the optics file, e.g. optics_phyto_recom_carbon_12_4pft_REFINED_v5_nakedcocco.dat
+!sl (25 Nov 2026: v5 absorption, b ~0.6x v5, bb/b = 0.01), set cocco_bb_to_b_cell = 0 so the file's backscatter is used.
   Logical                :: RECOM_PIC_OPTICS   = .false.
   Real(kind=8)           :: pic_bbstar         = 1.628d-3
   Real(kind=8)           :: pic_bb_slope       = 1.35d0

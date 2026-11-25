@@ -791,16 +791,16 @@ module recom_config
 !sl   PIC = PhyCalc + DetCalc (+ idetz2calc with enable_3zoo2det) [mmol C m-3].
 !sl pic_bbstar = 1.628e-3 m2 (mmol C)-1 at 546 nm and the slope 1.35 are those of the NASA MODIS PIC algorithm (ATBD,
 !sl Balch et al. 2005 / Gordon et al. 2001; R2022 uses a variable bbc* >= 1.28e-3). pic_bb_to_b = 0.02 follows the file's
-!sl cell+PIC ratio. To avoid counting attached coccoliths twice, cocco_bb_to_b_cell > 0 replaces the coccolithophore
-!sl backscatter of the optics file by cocco_bb_to_b_cell * its scattering (0.002 ~ the "Others" block of REFINED v5);
-!sl <= 0 keeps the file value. Default .false.: bit-identical.
-!sl With a cell-only coccolithophore block in the optics file, e.g. optics_phyto_recom_carbon_12_4pft_REFINED_v5_nakedcocco.dat
-!sl (25 Nov 2026: v5 absorption, b ~0.6x v5, bb/b = 0.01), set cocco_bb_to_b_cell = 0 so the file's backscatter is used.
+!sl cell+PIC ratio. The coccolithophore block of the optics file must then be cell-only (naked cells), e.g.
+!sl optics_phyto_recom_carbon_12_4pft_REFINED_v5_nakedcocco.dat (25 Nov 2026: v5 absorption, b ~0.6x v5, bb/b = 0.01),
+!sl or the attached coccoliths are counted twice. Default .false.: bit-identical.
+!sl cocco_bb_to_b_cell <= 0 (default since 25 Nov 2026 (evening)) keeps the file's coccolithophore backscatter; > 0 replaces it by
+!sl cocco_bb_to_b_cell * its scattering (stopgap for a cell+PIC file such as REFINED v5; 0.002 ~ its "Others" block, test picon).
   Logical                :: RECOM_PIC_OPTICS   = .false.
   Real(kind=8)           :: pic_bbstar         = 1.628d-3
   Real(kind=8)           :: pic_bb_slope       = 1.35d0
   Real(kind=8)           :: pic_bb_to_b        = 0.02d0
-  Real(kind=8)           :: cocco_bb_to_b_cell = 0.002d0
+  Real(kind=8)           :: cocco_bb_to_b_cell = 0.0d0     ! 25 Nov 2026 (evening): 0.002 -> 0 (use the optics file; Svetlana)
 
   namelist /spectral/ RECOM_CDOM, RECOM_MARSHALL, RECOM_RADTRANS, OASIM, RECOM_BMASS, &
                       RECOM_CO2LIM_SPECTRAL, ice_light_transm, &

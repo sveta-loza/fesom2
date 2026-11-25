@@ -782,6 +782,23 @@ module recom_config
   Real(kind=8)           :: bb_to_b     = 0.05d0
   Real(kind=8)           :: bb_bg443    = 0.0d0
   Real(kind=8)           :: bb_bg_slope = 1.0d0
+!sl 25 Nov 2026, calcite (PIC) optics. Until now calcite never entered the IOPs: PhyCalc, DetCalc and idetz2calc were
+!sl optically invisible, and coccolith backscatter came only from the coccolithophore block of the phyto optics file
+!sl (REFINED v5: "cell+PIC bb/b = 0.02", per mmol cocco C with RECOM_BMASS), i.e. tied to cocco organic carbon and blind
+!sl to calc_scale_cocco and to detached coccoliths. RECOM_PIC_OPTICS = .true. adds a calcite term, independent of
+!sl RECOM_CALC_APART (which stays organic detritus DetC + idetz2c):
+!sl   bb_pic(lambda) = pic_bbstar * PIC * (546/lambda)**pic_bb_slope,  b_pic = bb_pic / pic_bb_to_b,  no absorption,
+!sl   PIC = PhyCalc + DetCalc (+ idetz2calc with enable_3zoo2det) [mmol C m-3].
+!sl pic_bbstar = 1.628e-3 m2 (mmol C)-1 at 546 nm and the slope 1.35 are those of the NASA MODIS PIC algorithm (ATBD,
+!sl Balch et al. 2005 / Gordon et al. 2001; R2022 uses a variable bbc* >= 1.28e-3). pic_bb_to_b = 0.02 follows the file's
+!sl cell+PIC ratio. To avoid counting attached coccoliths twice, cocco_bb_to_b_cell > 0 replaces the coccolithophore
+!sl backscatter of the optics file by cocco_bb_to_b_cell * its scattering (0.002 ~ the "Others" block of REFINED v5);
+!sl <= 0 keeps the file value. Default .false.: bit-identical.
+  Logical                :: RECOM_PIC_OPTICS   = .false.
+  Real(kind=8)           :: pic_bbstar         = 1.628d-3
+  Real(kind=8)           :: pic_bb_slope       = 1.35d0
+  Real(kind=8)           :: pic_bb_to_b        = 0.02d0
+  Real(kind=8)           :: cocco_bb_to_b_cell = 0.002d0
 
   namelist /spectral/ RECOM_CDOM, RECOM_MARSHALL, RECOM_RADTRANS, OASIM, RECOM_BMASS, &
                       RECOM_CO2LIM_SPECTRAL, ice_light_transm, &
@@ -792,6 +809,7 @@ module recom_config
                       DAR_NONSPECTRAL_BACKSCATTERING_RATIO, darwin_bbphy, &
                       QYmax, QYmax_d, QYmax_cocco, QYmax_phaeo, &
                       cdomcoeff, bb_to_b, bb_bg443, bb_bg_slope, &
+                      RECOM_PIC_OPTICS, pic_bbstar, pic_bb_slope, pic_bb_to_b, cocco_bb_to_b_cell, &
                       aphyt_slope_phy, aphyt_icept_phy, &
                       aphyt_slope_dia, aphyt_icept_dia, &
                       aphyt_slope_cocco, aphyt_icept_cocco, &

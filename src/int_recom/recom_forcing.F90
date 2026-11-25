@@ -123,6 +123,8 @@ subroutine REcoM_Forcing(zNodes, n, Nn, state, SurfSW, Loc_slp, Temp, Sali, Sali
     Real(kind=8),dimension(mesh%nl-1)             :: dz_k
 ! Biomass    
     Real(kind=8),dimension(mesh%nl-1)             :: part_k
+    Real(kind=8),dimension(mesh%nl-1)             :: pic_k      !sl calcite PhyCalc+DetCalc(+idetz2calc), RECOM_PIC_OPTICS
+    Real(kind=8)                                  :: bbcc, bbpic !sl cocco bb coefficient in use; calcite bb [1/m]
 !    Real(kind=8),dimension(2,mesh%nl-1)           :: Phy_k
 !    Real(kind=8),dimension(2,mesh%nl-1)           :: phychl_k
     Real(kind=8),dimension(tnabp,mesh%nl-1)           :: Phy_k
@@ -347,6 +349,12 @@ endif
           part_k(k) = state(k,idetc)
           if (enable_3zoo2det) then
              part_k(k) = part_k(k) + state(k,idetz2c)
+          endif
+!sl RECOM_PIC_OPTICS (25 Nov 2026): calcite for the IOPs; idetz2calc (fixed 28) exists only with enable_3zoo2det
+          if (RECOM_PIC_OPTICS) then
+             pic_k(k) = state(k,iphycal) + state(k,idetcal)
+             if (enable_3zoo2det) pic_k(k) = pic_k(k) + state(k,idetz2calc)
+             pic_k(k) = max(0.0d0, pic_k(k))
           endif
           if (RECOM_CDOM) then
              cdom_k(k) = state(k,icdom)
@@ -599,6 +607,9 @@ else        !/* RECOM_RADTRANS */
             actot(k,ilam) = 0.0
             bctot(k,ilam) = 0.0
             bbctot(k,ilam) = 0.0
+!sl RECOM_PIC_OPTICS: cell-only coccolithophore backscatter (calcite goes into bbpic below); off -> the file value
+            bbcc = bbphy_chl_cocco(ilam)
+            if (RECOM_PIC_OPTICS .and. cocco_bb_to_b_cell > 0.0d0) bbcc = cocco_bb_to_b_cell * bphy_chl_cocco(ilam)
 !            DO np = 1,npmax
             actot(k,ilam)  = actot(k,ilam)                       &
                            + phychl_k(1,k) * aphy_chl_k(k,ilam)  &
@@ -622,7 +633,7 @@ endif
                            + Phy_k(2,k) * bbphy_chl_dia(ilam)
 if (enable_coccos) then
             bbctot(k,ilam) = bbctot(k,ilam)                      &
-                           + Phy_k(3,k) * bbphy_chl_cocco(ilam)  &
+                           + Phy_k(3,k) * bbcc                   &
                            + Phy_k(4,k) * bbphy_chl_phaeo(ilam)
 endif
 else
@@ -639,7 +650,7 @@ endif
                          + phychl_k(2,k) * bbphy_chl_dia(ilam)
 if (enable_coccos) then
             bbctot(k,ilam) = bbctot(k,ilam)                      &
-                         + phychl_k(3,k) * bbphy_chl_cocco(ilam) &
+                         + phychl_k(3,k) * bbcc                  &
                          + phychl_k(4,k) * bbphy_chl_phaeo(ilam)
 endif
 endif
@@ -651,6 +662,12 @@ endif
                          + bctot(k,ilam) + bpart_k(k,ilam)
             bb_k(k,ilam) = darwin_bbw * bw(ilam)                 &
                          + bbctot(k,ilam) + bbpart_k(k,ilam)
+!sl calcite (PIC) scattering, 25 Nov 2026; off by default (bit-identical). No absorption by calcite.
+            if (RECOM_PIC_OPTICS) then
+               bbpic = pic_bbstar * pic_k(k) * (546.0d0/dble(pwaves(ilam)))**pic_bb_slope
+               bb_k(k,ilam) = bb_k(k,ilam) + bbpic
+               bt_k(k,ilam) = bt_k(k,ilam) + bbpic / pic_bb_to_b
+            endif
 !sl non-algal background backscatter (9 Oct 2026); bb_bg443 = 0 leaves bb_k untouched
             if (bb_bg443 > 0.0d0) bb_k(k,ilam) = bb_k(k,ilam)   &
                  + bb_bg443 * (443.0d0/dble(pwaves(ilam)))**bb_bg_slope

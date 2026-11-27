@@ -243,6 +243,12 @@ subroutine update_atm_forcing_yac(istep, ice, tracers, dynamics, partit, mesh)
 #endif
      if (.not. action) cycle
      if (i.eq.ICE_RECV_SEA_ICE_BUNDLE) then
+        ! On a cold start the sea ice seeds itself from the first SST it
+        ! receives, after this first send: what arrives at step 1 is still
+        ! empty. The ocean keeps the state its own ice_initial_state seeded
+        ! by the same rule, so that neither the ocean nor the atmosphere
+        ! sees an ice-free first step.
+        if (istep == 1 .and. .not. r_restart) cycle
         m_ice(1:myDim_nod2d)       = exchange(:,1)  !  ice thickness [m]
         m_snow(1:myDim_nod2d)      = exchange(:,2)  !  snow thickness [m]
         a_ice(1:myDim_nod2d)       = exchange(:,3)  !  ice concentation [%]
@@ -978,6 +984,12 @@ subroutine exchange_oce_ice_yac(istep, ice, tracers, dynamics, partit, mesh)
      CALL ice_cpl_recv(i, exchange(:,1:ice_recv_collection_size(i)), action)
      if (.not. action) cycle
      if (i.eq.ICE_RECV_SEA_ICE_BUNDLE) then
+        ! On a cold start the sea ice seeds itself from the first SST it
+        ! receives, after this first send: what arrives at step 1 is still
+        ! empty. The ocean keeps the state its own ice_initial_state seeded
+        ! by the same rule, so that neither the ocean nor the atmosphere
+        ! sees an ice-free first step.
+        if (istep == 1 .and. .not. r_restart) cycle
         m_ice(1:myDim_nod2d)  = exchange(:,1)   ! ice thickness [m]
         m_snow(1:myDim_nod2d) = exchange(:,2)   ! snow thickness [m]
         a_ice(1:myDim_nod2d)  = exchange(:,3)   ! ice concentration [%]
@@ -1117,6 +1129,12 @@ subroutine exchange_oce_ice_ifs(istep, ice, tracers, dynamics, partit, mesh)
      CALL ice_cpl_recv(i, exchange(:,1:ice_recv_collection_size(i)), action)
      if (.not. action) cycle
      if (i.eq.ICE_RECV_SEA_ICE_BUNDLE) then
+        ! On a cold start the sea ice seeds itself from the first SST it
+        ! receives, after this first send: what arrives at step 1 is still
+        ! empty. The ocean keeps the state its own ice_initial_state seeded
+        ! by the same rule, so that neither the ocean nor the atmosphere
+        ! sees an ice-free first step.
+        if (istep == 1 .and. .not. r_restart) cycle
         m_ice(1:myDim_nod2d)    = exchange(:,1)   ! ice thickness [m]
         m_snow(1:myDim_nod2d)   = exchange(:,2)   ! snow thickness [m]
         a_ice(1:myDim_nod2d)    = exchange(:,3)   ! ice concentration [%]
